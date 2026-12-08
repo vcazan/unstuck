@@ -16,6 +16,10 @@ enum Main {
             MainActor.assumeIsolated { Snapshot.run(to: arguments[flag + 1]) }
             return
         }
+        if let flag = arguments.firstIndex(of: "--screenshots"), arguments.indices.contains(flag + 1) {
+            MainActor.assumeIsolated { Snapshot.export(to: arguments[flag + 1]) }
+            return
+        }
         MainActor.assumeIsolated {
             PanelTest.active = arguments.contains("--panel-test")
             let app = NSApplication.shared
@@ -32,9 +36,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             PanelTest.run()
             return
         }
+        guard LoginAgent.takeOver() else { exit(0) }
         MenuBarPanel.shared.install()
         Notifier.setUp(delegate: self)
         Monitor.shared.start()
+        LoginAgent.listen()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !PanelTest.active { LoginAgent.reopened() }
+        return false
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,

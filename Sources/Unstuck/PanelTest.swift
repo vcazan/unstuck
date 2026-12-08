@@ -110,6 +110,6 @@ extension Monitor {
             handled: [
                 Handled(date: Date().addingTimeInterval(-420), title: "Quit TextEdit", detail: "Maxed out a CPU core for 20+ min"),
             ],
-            cpu: cards == 0 ? 9 : 41, memory: 76)
+            cpu: cards == 0 ? 9 : 41, memory: 76, own: 0.008)
     }
 }

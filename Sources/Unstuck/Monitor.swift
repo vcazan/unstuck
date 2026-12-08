@@ -98,7 +98,7 @@ final class Monitor {
     var statusTitle: String {
         switch mood {
         case .calm: return "All calm"
-        case .busy: return "Busy, nothing stuck"
+        case .busy: return "Busy, not stuck"
         case .needsYou: return issues.count == 1 ? "1 thing needs you" : "\(issues.count) things need you"
         }
     }
@@ -365,12 +365,13 @@ final class Monitor {
         }
     }
 
-    func replaceForSnapshot(issues: [Issue], notes: [Note], handled: [Handled], cpu: Int, memory: Int) {
+    func replaceForSnapshot(issues: [Issue], notes: [Note], handled: [Handled], cpu: Int, memory: Int, own: Double) {
         self.issues = issues
         self.notes = notes
         self.handled = handled
         cpuPercent = cpu
         memoryFree = memory
+        ownCPU = own
     }
 
     // MARK: Helpers

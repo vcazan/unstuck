@@ -29,7 +29,8 @@ enum Notifier {
         }
     }
 
-    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.vcazan.unstuck")!
+    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id="
+        + (Bundle.main.bundleIdentifier ?? "com.vcazan.unstuck"))!
 
     @MainActor
     static func ask(_ issue: Monitor.Issue) {

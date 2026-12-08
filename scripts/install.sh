@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build Unstuck, install it to ~/Applications and start it now and at every login.
+# Build Unstuck, install it to ~/Applications and open it; it then starts itself at every login.
 #   scripts/install.sh              build, install, (re)start
 #   scripts/install.sh --uninstall  stop it and remove the app and its login item
 set -euo pipefail
@@ -37,34 +37,21 @@ swift build -c release 2>&1 | grep -E "error|warning: |Compiling|Build complete"
 echo "installing to ${APP}…"
 launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$(dirname "$AGENT")"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/Unstuck "$APP/Contents/MacOS/Unstuck"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$APP" >/dev/null 2>&1
 
-cat >"$AGENT" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>$LABEL</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>$APP/Contents/MacOS/Unstuck</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <dict>
-        <key>SuccessfulExit</key>
-        <false/>
-    </dict>
-    <key>StandardErrorPath</key>
-    <string>$HOME/Library/Logs/Unstuck.log</string>
-</dict>
-</plist>
-EOF
-launchctl bootstrap "$DOMAIN" "$AGENT"
-echo "Unstuck is running (menu bar) and starts at login"
+# Opened by hand, Unstuck writes its login item ($AGENT) and restarts itself from there.
+open "$APP"
+for second in $(seq 1 15); do
+    if launchctl print "$DOMAIN/$LABEL" 2>/dev/null | grep -q 'state = running'; then
+        echo "Unstuck is running (menu bar) and starts at login"
+        exit 0
+    fi
+    echo "[$(date '+%H:%M:%S')] waiting for Unstuck to start (${second}/15)"
+    sleep 1
+done
+echo "Unstuck didn't start; see ~/Library/Logs/Unstuck.log"
+exit 1
