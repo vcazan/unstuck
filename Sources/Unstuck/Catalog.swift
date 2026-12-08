@@ -13,9 +13,10 @@ enum Catalog {
     ]
 
     /// Never quit and never nagged about: dev tools, terminals, Docker and the desktop itself.
+    /// Helpers that run as apps of their own extend these IDs (`com.microsoft.VSCode.helper`) and count too.
     private static let protectedApps: Set<String> = [
         "com.todesktop.230313mzl4w4u92", // Cursor
-        "com.microsoft.VSCode", "com.apple.dt.Xcode", "com.docker.docker",
+        "com.microsoft.VSCode", "com.apple.dt.Xcode", "com.docker.docker", "com.electron.dockerdesktop",
         "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable",
         "com.apple.finder", "com.apple.dock", "com.apple.systemuiserver", "com.apple.controlcenter",
         "com.apple.loginwindow", "com.apple.WindowManager", "com.apple.Spotlight", "com.vcazan.unstuck",
@@ -24,7 +25,8 @@ enum Catalog {
 
     static func isProtected(_ bundleID: String?) -> Bool {
         guard let bundleID else { return false }
-        return protectedApps.contains(bundleID) || protectedPrefixes.contains { bundleID.hasPrefix($0) }
+        return protectedPrefixes.contains(where: { bundleID.hasPrefix($0) })
+            || protectedApps.contains(where: { bundleID == $0 || bundleID.hasPrefix($0 + ".") })
     }
 
     /// Looked through when working out which program is really doing the launching.
