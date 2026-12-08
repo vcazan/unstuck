@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["site/**", "**.md"]
+  pull_request:
+
+jobs:
+  build:
+    name: Build with ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26 has Xcode 26, the oldest that can build Unstuck; xcode-27 matches the release build.
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build for Apple silicon and Intel
+        run: swift build -c release --arch arm64 --arch x86_64
+
+      - name: Smoke test
+        run: |
+          binary="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Unstuck"
+          lipo -archs "$binary"
+          "$binary" --report 3
