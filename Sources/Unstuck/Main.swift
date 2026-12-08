@@ -1,8 +1,10 @@
-import SwiftUI
+import AppKit
 import UserNotifications
 
 @main
 enum Main {
+    private static let delegate = AppDelegate()
+
     static func main() {
         let arguments = CommandLine.arguments
         if let flag = arguments.firstIndex(of: "--report") {
@@ -14,25 +16,23 @@ enum Main {
             MainActor.assumeIsolated { Snapshot.run(to: arguments[flag + 1]) }
             return
         }
-        UnstuckApp.main()
-    }
-}
-
-struct UnstuckApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-
-    var body: some Scene {
-        MenuBarExtra {
-            PanelView(monitor: .shared)
-        } label: {
-            Image(systemName: Monitor.shared.menuSymbol)
+        MainActor.assumeIsolated {
+            PanelTest.active = arguments.contains("--panel-test")
+            let app = NSApplication.shared
+            app.setActivationPolicy(.accessory)
+            app.delegate = delegate
+            app.run()
         }
-        .menuBarExtraStyle(.window)
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if PanelTest.active {
+            PanelTest.run()
+            return
+        }
+        MenuBarPanel.shared.install()
         Notifier.setUp(delegate: self)
         Monitor.shared.start()
     }
