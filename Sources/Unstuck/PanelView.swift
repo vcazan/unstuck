@@ -89,8 +89,12 @@ struct PanelView: View {
                     .contentTransition(.opacity)
             }
             Spacer(minLength: 8)
-            StatPill(label: "CPU", value: monitor.cpuPercent)
-            StatPill(label: "Free", value: monitor.memoryFree)
+            StatPill(label: "CPU", value: "\(monitor.cpuPercent)%", number: monitor.cpuPercent)
+            // macOS's free figure looks fine while swap fills up, so when memory is tight, swap is what's shown.
+            StatPill(label: monitor.memoryTight ? "Swap" : "Free",
+                     value: monitor.memoryTight ? "\(monitor.swapGB) GB" : "\(monitor.memoryFree)%",
+                     number: monitor.memoryTight ? monitor.swapGB : monitor.memoryFree,
+                     warning: monitor.memoryTight)
         }
         .animation(settle, value: monitor.statusTitle)
         .animation(settle, value: monitor.statusSubtitle)
@@ -147,23 +151,29 @@ struct MoodOrb: View {
 
 struct StatPill: View {
     let label: String
-    let value: Int
+    let value: String
+    let number: Int
+    var warning = false
 
     var body: some View {
         VStack(spacing: 1) {
-            Text("\(value)%")
+            Text(value)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .contentTransition(.numericText(value: Double(value)))
-                .animation(.snappy(duration: 0.45), value: value)
+                .foregroundStyle(warning ? Monitor.Mood.busy.color : Color.primary)
+                .contentTransition(.numericText(value: Double(number)))
+                .animation(.snappy(duration: 0.45), value: number)
             Text(label.uppercased())
                 .font(.system(size: 8.5, weight: .semibold))
                 .tracking(0.7)
                 .foregroundStyle(.secondary)
+                .contentTransition(.interpolate)
         }
         .frame(minWidth: 46)
         .padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.05)))
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(warning ? Monitor.Mood.busy.color.opacity(0.12) : Color.primary.opacity(0.05)))
+        .animation(.easeOut(duration: 0.25), value: warning)
     }
 }
 
@@ -178,6 +188,7 @@ struct IssueCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(issue.title)
                     .font(.system(size: 13, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(issue.detail)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -347,7 +358,7 @@ struct CalmState: View {
                 .onTapGesture { gusts += 1 }
             Text("Nothing's stuck")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
-            Text("I quit stuck simple apps after \(minutes) minutes and ask you about anything else. Dev tools are off-limits.")
+            Text("When something stays stuck for \(minutes) minutes, I fix the harmless cases myself and ask you about the rest. Dev tools never get quit.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

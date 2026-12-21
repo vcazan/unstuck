@@ -12,10 +12,15 @@ enum Catalog {
         "com.apple.clock", "com.apple.PhotoBooth", "com.apple.Passwords",
     ]
 
-    /// Never quit and never nagged about: dev tools, terminals, Docker and the desktop itself.
+    static let cursorID = "com.todesktop.230313mzl4w4u92"
+    /// Docker's VM, and UTM's and others built on Apple's Virtualization framework. macOS lists each as an
+    /// app ("Virtual Machine Service for Docker"); quitting one takes down everything running inside it.
+    static let virtualMachineID = "com.apple.Virtualization.VirtualMachine"
+
+    /// Never quit and never nagged about: dev tools, terminals, Docker, virtual machines and the desktop itself.
     /// Helpers that run as apps of their own extend these IDs (`com.microsoft.VSCode.helper`) and count too.
     private static let protectedApps: Set<String> = [
-        "com.todesktop.230313mzl4w4u92", // Cursor
+        cursorID, virtualMachineID,
         "com.microsoft.VSCode", "com.apple.dt.Xcode", "com.docker.docker", "com.electron.dockerdesktop",
         "com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable",
         "com.apple.finder", "com.apple.dock", "com.apple.systemuiserver", "com.apple.controlcenter",
@@ -31,6 +36,28 @@ enum Catalog {
 
     /// Looked through when working out which program is really doing the launching.
     static let shells: Set<String> = ["sh", "bash", "zsh", "dash", "fish", "login"]
+
+    /// What dev servers are started through. Stopping a server stops these above it too, so the
+    /// launcher can't start it again; anything else (a shell, tmux, an app) ends the walk.
+    private static let devLaunchers = ["node", "npm", "npx", "pnpm", "yarn", "bun", "deno", "next", "vite", "turbo", "tsx", "nodemon"]
+
+    static func isDevLauncher(_ name: String) -> Bool {
+        devLaunchers.contains { name == $0 || name.hasPrefix($0 + " ") || name.hasPrefix($0 + "-") }
+    }
+
+    /// macOS background services that launchd starts straight back up, so ending a stuck one loses nothing.
+    static let restartableServices: [String: String] = [
+        "usernoted": "the notifications service",
+        "NotificationCenter": "Notification Center",
+        "CalendarAgent": "the Calendar service",
+        "remindd": "the Reminders service",
+    ]
+
+    /// Part of macOS rather than something you installed.
+    static func isSystem(_ path: String) -> Bool {
+        path.hasPrefix("/System/") || path.hasPrefix("/bin/") || path.hasPrefix("/sbin/")
+            || (path.hasPrefix("/usr/") && !path.hasPrefix("/usr/local/"))
+    }
 
     /// System services that every launch of a script or helper can wake up.
     static let launchSensitive: Set<String> = [

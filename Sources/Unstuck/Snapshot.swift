@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 enum Snapshot {
     enum Sample: String, CaseIterable {
-        case busy, calm, loop
+        case busy, calm, loop, memory
     }
 
     static func run(to path: String) {
@@ -57,23 +57,14 @@ enum Snapshot {
             .environment(\.colorScheme, scheme)
     }
 
-    /// Draws the view the way the panel does, in an offscreen window, then converts it to 8-bit sRGB.
-    /// `ImageRenderer` isn't used: it can return HDR pixels, and when its color scheme differs from the
-    /// system's it draws some secondary text in the other scheme's color.
+    /// Draws the view at 2×, whatever the displays are, then converts it to 8-bit sRGB (`ImageRenderer`
+    /// can return HDR pixels). Secondary text takes its color from the app's appearance rather than the
+    /// SwiftUI environment, so the app switches appearance along with the view.
     private static func render(_ view: some View, appearance scheme: ColorScheme) -> CGImage? {
-        let host = NSHostingView(rootView: view)
-        let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
-        host.appearance = appearance
-        host.frame = CGRect(origin: .zero, size: host.fittingSize)
-        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = appearance
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.contentView = host
-        host.layoutSubtreeIfNeeded()
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
-        host.cacheDisplay(in: host.bounds, to: rep)
-        guard let drawn = rep.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB),
+        NSApp.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        guard let drawn = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: drawn.width, height: drawn.height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.draw(drawn, in: CGRect(x: 0, y: 0, width: drawn.width, height: drawn.height))
@@ -125,10 +116,29 @@ extension Monitor {
                 notes: [
                     Note(id: "storm", symbol: "arrow.triangle.2.circlepath", warning: true, title: "bash keeps launching osascript",
                          detail: "About 60 times a minute, costing 8% of a core. Meanwhile coreaudiod is at 24%. /bin/bash ~/bin/now-playing.sh"),
-                    Note(id: "memory", symbol: "memorychip", warning: true, title: "Memory is running low (9% free)",
-                         detail: "Biggest users: Xcode 9.2 GB, Safari 4.1 GB, Docker 3.8 GB."),
+                    Note(id: "memory", symbol: "memorychip", warning: true, title: "Memory is tight",
+                         detail: "21 GB is in swap. Biggest users: Xcode 19 GB, Safari 8.4 GB, Docker 6.2 GB."),
                 ],
-                handled: [preview], cpu: 63, memory: 9, own: 0.008)
+                handled: [preview], cpu: 63, memory: 22, own: 0.008, swap: 21)
+        case .memory:
+            replaceForSnapshot(
+                issues: [
+                    Issue(id: "sample-idle", kind: .idleHog, pid: 0, name: "Next.js dev server for storefront",
+                          title: "Next.js dev server for storefront is sitting on 33 GB",
+                          detail: "Idle, and mostly pushed out to swap. Serving port 3000, started Dec 9 from Cursor in ~/Code/storefront. Stopping it frees the memory, and you can start it again anytime.",
+                          actionLabel: "Stop", icon: nil),
+                ],
+                notes: [
+                    Note(id: "memory", symbol: "memorychip", warning: true, title: "Memory is tight",
+                         detail: "41 GB is in swap and only 14 GB of disk is left. Biggest users: next-server 33 GB, Cursor 22 GB, Docker 9.1 GB."),
+                ],
+                handled: [
+                    Handled(date: Date().addingTimeInterval(-9 * 60), title: "Unloaded 6 Cursor tabs",
+                            detail: "Dev servers on ports 5173 and 5174 had stopped. Tabs stay open."),
+                    Handled(date: Date().addingTimeInterval(-3 * 3_600), title: "Restarted the notifications service",
+                            detail: "usernoted was stuck using a full core. macOS started it again."),
+                ],
+                cpu: 31, memory: 41, own: 0.008, swap: 41)
         }
         notificationsAllowed = true
     }

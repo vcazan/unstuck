@@ -12,6 +12,10 @@ enum Main {
             Report.run(seconds: seconds)
             return
         }
+        if let flag = arguments.firstIndex(of: "--unload-dead-tabs") {
+            DevTabs.unloadNow(debuggingPort: arguments.indices.contains(flag + 1) ? Int(arguments[flag + 1]) : nil)
+            return
+        }
         if let flag = arguments.firstIndex(of: "--snapshot"), arguments.indices.contains(flag + 1) {
             MainActor.assumeIsolated { Snapshot.run(to: arguments[flag + 1]) }
             return

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Unstuck: quits stuck apps on your Mac</title>
-<meta name="description" content="A free menu bar app for macOS that quits stuck apps, asks before touching anything that matters, and explains slowdowns.">
+<meta name="description" content="A free menu bar app for macOS that quits stuck apps, catches forgotten dev servers eating memory, asks before touching anything that matters, and explains slowdowns.">
 <link rel="canonical" href="https://vcazan.github.io/unstuck/">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F3F6F4" media="(prefers-color-scheme: light)">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Unstuck">
 <meta property="og:title" content="Unstuck: quits stuck apps on your Mac">
-<meta property="og:description" content="A free menu bar app that quits stuck apps, asks before touching anything that matters, and explains slowdowns.">
+<meta property="og:description" content="A free menu bar app that quits stuck apps, catches forgotten dev servers eating memory, asks before touching anything that matters, and explains slowdowns.">
 <meta property="og:url" content="https://vcazan.github.io/unstuck/">
 <meta property="og:image" content="https://vcazan.github.io/unstuck/og.png">
 <meta property="og:image:width" content="1200">
@@ -75,7 +75,7 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <h1 class="rise">Stuck apps, handled.</h1>
-        <p class="lede rise" style="--i: 1">A free menu bar app that quits stuck apps, asks before touching anything that matters, and explains slowdowns.</p>
+        <p class="lede rise" style="--i: 1">A free menu bar app that quits stuck apps, catches forgotten dev servers eating memory, asks before touching anything that matters, and explains slowdowns.</p>
         <div class="cta-row rise" style="--i: 2">
           <a class="btn btn-primary" href="https://github.com/vcazan/unstuck/releases/latest/download/Unstuck.zip">
             <svg class="i i-download"><use href="#i-download"/></svg>Download
@@ -103,19 +103,19 @@
       <dl class="rule-list">
         <div class="rule" data-reveal>
           <dt><span class="badge"><svg class="i"><use href="#i-power"/></svg></span>Quits</dt>
-          <dd>Simple Apple apps like Preview or TextEdit, after 20 minutes maxing out a core in the background. A normal quit, so nothing unsaved is lost.</dd>
+          <dd>Simple Apple apps like Preview or TextEdit, after 20 minutes maxing out a core in the background. A normal quit, so nothing unsaved is lost. Stuck macOS services that come straight back, like notifications, get restarted.</dd>
         </div>
         <div class="rule" data-reveal>
           <dt><span class="badge"><svg class="i"><use href="#i-ask"/></svg></span>Asks</dt>
-          <dd>Everything else gets a notification with Quit and Leave it. If only a helper inside an app is stuck, it offers to end just that.</dd>
+          <dd>Everything else gets a notification with Quit and Leave it. When only part of something is stuck, like one browser tab's process or one Docker container, it offers to end or restart just that part.</dd>
         </div>
         <div class="rule" data-reveal>
           <dt><span class="badge"><svg class="i"><use href="#i-bulb"/></svg></span>Explains</dt>
-          <dd>Indexing, backups, photo analysis, low memory, heat. When a slowdown has a normal cause, it tells you.</dd>
+          <dd>Indexing, backups, photo analysis, tight memory, heat. When a slowdown has a normal cause, it tells you.</dd>
         </div>
         <div class="rule" data-reveal>
           <dt><span class="badge"><svg class="i"><use href="#i-shield"/></svg></span>Never quits</dt>
-          <dd>Xcode, VS Code, Cursor, Terminal, Docker and JetBrains IDEs, plus Finder and the parts of macOS you rely on.</dd>
+          <dd>Xcode, VS Code, Cursor, Terminal, Docker, virtual machines and JetBrains IDEs, plus Finder and the parts of macOS you rely on.</dd>
         </div>
       </dl>
     </div>
@@ -156,7 +156,7 @@
           <div class="mini-calm" id="demo-calm" aria-hidden="true">
             <button class="leaf" type="button" tabindex="-1" aria-label="Spin the leaf"><svg class="i"><use href="#i-leaf"/></svg></button>
             <p class="calm-title">Nothing's stuck</p>
-            <p class="calm-text">I quit stuck simple apps after 20 minutes and ask you about anything else. Dev tools are off-limits.</p>
+            <p class="calm-text">When something stays stuck for 20 minutes, I fix the harmless cases myself and ask you about the rest. Dev tools never get quit.</p>
           </div>
         </div>
 
@@ -204,14 +204,14 @@
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="images/panel-loop-dark.webp">
               <img src="images/panel-loop-light.webp" width="356" height="335" loading="lazy"
-                   alt="The Unstuck panel noting that bash keeps launching osascript about 60 times a minute, and that memory is low.">
+                   alt="The Unstuck panel noting that bash keeps launching osascript about 60 times a minute, and that memory is tight with 21 GB in swap.">
             </picture>
           </div>
         </article>
         <article class="cell cell-memory" data-reveal style="--i: 1">
           <svg class="i cell-icon"><use href="#i-memory"/></svg>
-          <h3>Low memory, with names</h3>
-          <p>When memory runs low, it lists the three apps using the most.</p>
+          <h3>Memory, with names</h3>
+          <p>Names what's filling your swap, offers to stop dev servers idling on gigabytes, and unloads Cursor tabs whose server is gone.</p>
         </article>
         <article class="cell cell-heat" data-reveal style="--i: 2">
           <svg class="i cell-icon"><use href="#i-heat"/></svg>
@@ -236,7 +236,7 @@
     <div class="wrap privacy-inner" data-reveal>
       <span class="privacy-mark" aria-hidden="true"><svg class="i"><use href="#i-lock"/></svg></span>
       <h2>Nothing leaves your Mac.</h2>
-      <p>No network code, no analytics, no account. Its history is a small file in your Library folder, and all of the source is on GitHub.</p>
+      <p>No analytics, no account, no update checks. The only connections it makes stay on your Mac, to Docker and to Cursor's local debugging port. Its history is a small file in your Library folder, and all of the source is on GitHub.</p>
     </div>
   </section>
 

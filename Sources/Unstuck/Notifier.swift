@@ -14,7 +14,8 @@ enum Notifier {
                                    actions: [UNNotificationAction(identifier: "act", title: title, options: [.destructive]), leave],
                                    intentIdentifiers: [])
         }
-        center.setNotificationCategories([category("quit", "Quit"), category("end", "End process"), category("force", "Force Quit")])
+        center.setNotificationCategories([category("quit", "Quit"), category("end", "End process"), category("force", "Force Quit"),
+                                          category("stop", "Stop"), category("restart", "Restart")])
         center.requestAuthorization(options: [.alert, .sound]) { granted, error in
             Monitor.log("notifications \(granted ? "allowed" : "not allowed")\(error.map { " (\($0.localizedDescription))" } ?? "")")
             refreshStatus()
