@@ -131,6 +131,14 @@ enum Probe {
 
     private static let host = mach_host_self()
 
+    /// Where the executable really is. `ps` shows the title a process gave itself instead, and
+    /// Cursor's extension hosts and dev servers retitle themselves.
+    static func executablePath(pid: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return String(cString: buffer)
+    }
+
     static func workingDirectory(pid: pid_t) -> String? {
         var info = proc_vnodepathinfo()
         let size = Int32(MemoryLayout<proc_vnodepathinfo>.stride)

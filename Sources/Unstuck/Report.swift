@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// `Unstuck --report [seconds]`: a one-off look at what's busy right now, for the terminal.
 /// It only looks; nothing gets quit, stopped, restarted or unloaded.
@@ -18,16 +18,17 @@ enum Report {
         let cores = Double(ProcessInfo.processInfo.activeProcessorCount)
         let total = stats.reduce(0) { $0 + $1.recent }
         print("CPU in use: \(Int((total / cores * 100).rounded()))% of \(Int(cores)) cores · memory free: \(Probe.memoryFreePercent())% · thermal state: \(ProcessInfo.processInfo.thermalState.rawValue)")
+        let apps = AppIndex()
         print("busiest processes:")
         for stat in stats.sorted(by: { $0.recent > $1.recent }).prefix(12) {
-            let owner = Catalog.appName(of: stat.row.path).map { " (\($0))" } ?? ""
+            let owner = (apps.owner(of: stat.row)?.localizedName ?? Catalog.appName(of: stat.row.path)).map { " (\($0))" } ?? ""
             print("  \(String(format: "%5.1f%%", stat.recent * 100))  \(stat.row.name)\(owner)")
         }
-        let names = Dictionary(stats.map { ($0.row.pid, $0.row.name) }, uniquingKeysWith: { first, _ in first })
+        let rows = Dictionary(stats.map { ($0.row.pid, $0.row) }, uniquingKeysWith: { first, _ in first })
         let storms = spawns.storms()
         print(storms.isEmpty ? "nothing is launching programs in a loop" : "launching programs in a loop:")
         for storm in storms {
-            print("  \(names[storm.parent] ?? "pid \(storm.parent)") (pid \(storm.parent)) launches \(storm.child) about \(storm.perMinute)×/min, children using \(String(format: "%.1f", storm.childCores * 100))% of a core")
+            print("  \(rows[storm.parent]?.name ?? "pid \(storm.parent)") (pid \(storm.parent)) launches \(storm.child) about \(storm.perMinute)×/min, children using \(String(format: "%.1f", storm.childCores * 100))% of a core\(owner(of: storm.parent, in: rows, apps: apps))")
         }
 
         let uid = getuid()
@@ -43,6 +44,14 @@ enum Report {
         tabs(stats)
         let services = stats.filter { $0.row.uid == uid && Catalog.restartableServices[$0.row.name] != nil }
         print("restartable services: " + services.map { "\($0.row.name) \(Int(($0.recent * 100).rounded()))%" }.joined(separator: ", "))
+    }
+
+    /// Whose launcher it is: a loop inside an app Unstuck protects never becomes a card.
+    private static func owner(of pid: pid_t, in rows: [pid_t: ProcRow], apps: AppIndex) -> String {
+        guard let row = rows[pid], let app = apps.owner(of: row) else { return "" }
+        let name = app.localizedName ?? "an app"
+        let whose = app.processIdentifier == pid ? name : "part of \(name)"
+        return Catalog.isProtected(app.bundleIdentifier) ? " · \(whose), which Unstuck leaves alone" : " · \(whose)"
     }
 
     private static func idle(_ stats: [ProcStat], _ memory: [pid_t: MemoryUse]) {

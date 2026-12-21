@@ -1,4 +1,23 @@
-import Foundation
+import AppKit
+
+/// Which running app each process belongs to.
+struct AppIndex {
+    private let byPid: [pid_t: NSRunningApplication]
+    private let byPath: [String: NSRunningApplication]
+
+    init(_ apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications) {
+        byPid = Dictionary(apps.map { ($0.processIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
+        byPath = Dictionary(apps.compactMap { app in app.bundleURL.map { ($0.path, app) } },
+                            uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Helpers nested in an app's bundle are listed as apps of their own, sometimes without a bundle
+    /// ID (Cursor's extension host runs from "Cursor Helper (Plugin).app"), so the outer bundle decides.
+    func owner(of row: ProcRow) -> NSRunningApplication? {
+        let path = row.path.hasPrefix("/") ? row.path : Probe.executablePath(pid: row.pid) ?? row.path
+        return Catalog.bundlePath(of: path).flatMap { byPath[$0] } ?? byPid[row.pid]
+    }
+}
 
 enum Catalog {
     /// Apps with no business keeping a CPU core busy for long. When one does for the whole

@@ -201,13 +201,8 @@ final class Monitor {
             }
         }
 
-        let apps = NSWorkspace.shared.runningApplications
-        let appByPid = Dictionary(apps.map { ($0.processIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
-        let appByPath = Dictionary(apps.compactMap { app in app.bundleURL.map { ($0.path, app) } },
-                                   uniquingKeysWith: { first, _ in first })
-        func owner(of row: ProcRow) -> NSRunningApplication? {
-            appByPid[row.pid] ?? Catalog.bundlePath(of: row.path).flatMap { appByPath[$0] }
-        }
+        let running = NSWorkspace.shared.runningApplications
+        let apps = AppIndex(running)
         let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
 
         var found: [Issue] = []
@@ -218,7 +213,7 @@ final class Monitor {
             let row = stat.row
             if let service = Catalog.restartableServices[row.name] {
                 if let note = restartService(row, called: service) { happening.append(note) }
-            } else if let app = appByPid[row.pid] {
+            } else if let app = apps.owner(of: row), app.processIdentifier == row.pid {
                 let name = app.localizedName ?? row.name
                 let isVM = app.bundleIdentifier == Catalog.virtualMachineID
                 if isVM && name.contains("Docker") {
@@ -237,7 +232,7 @@ final class Monitor {
                                        title: "\(name) is hogging the CPU", detail: stuckDetail(row),
                                        actionLabel: "Quit", icon: app.icon))
                 }
-            } else if let app = owner(of: row) {
+            } else if let app = apps.owner(of: row) {
                 guard !Catalog.isProtected(app.bundleIdentifier) else { continue }
                 let name = app.localizedName ?? "an app"
                 found.append(Issue(id: "helper:\(row.path)", kind: .stuckHelper, pid: row.pid, name: row.name,
@@ -258,7 +253,7 @@ final class Monitor {
             .sorted { $0.recent > $1.recent }
         for storm in storms {
             guard let row = byPid[storm.parent]?.row else { continue }
-            let app = owner(of: row)
+            let app = apps.owner(of: row)
             if let app, Catalog.isProtected(app.bundleIdentifier) {
                 spawns.ignore(storm.parent)
                 continue
@@ -299,7 +294,7 @@ final class Monitor {
             containers = [:]
         }
         found += stuckContainers(now: now)
-        if let cursor = apps.first(where: { $0.bundleIdentifier == Catalog.cursorID }) {
+        if let cursor = running.first(where: { $0.bundleIdentifier == Catalog.cursorID }) {
             checkTabs(cursorPID: cursor.processIdentifier, now: now)
         }
 
@@ -562,7 +557,7 @@ final class Monitor {
         let what = tabs.count == 1 ? "a Cursor tab" : "\(tabs.count) Cursor tabs"
         let servers = ports.count == 1 ? "The dev server on port \(ports[0])" : "Dev servers on ports \(Words.list(ports))"
         let open = tabs.count == 1 ? "The tab stays open." : "Tabs stay open."
-        Self.log("unloaded \(what) whose dev servers stopped · ports \(Words.list(ports))")
+        Self.log("unloaded \(what) · nothing serves \(ports.count == 1 ? "port" : "ports") \(Words.list(ports)) anymore")
         record(Handled(date: Date(), title: "Unloaded \(what)", detail: "\(servers) had stopped. \(open)"))
         if shouldNotify("tabs", every: 3_600) {
             Notifier.tell(title: "Unloaded \(what)",
